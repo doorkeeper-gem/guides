@@ -10,7 +10,7 @@ Users using the Authorization Code Flow will see this screen after logging in:
 
 Under some circumstances, you might want to let users skip the screen above and have [applications](../concepts/application.md) auto-approved \(for example, when dealing with a trusted application\).
 
-This is possible via a configuration option `skip_authorization` which takes either `true` or `false`:
+The `skip_authorization` block returns a boolean. Doorkeeper ignores this block for clients discovered through [Client ID Metadata Documents](client-id-metadata-documents.md).
 
 {% tabs %}
 {% tab title="config/initializers/doorkeeper.rb" %}

@@ -7,13 +7,13 @@ An Access Token is the credential that a client uses to access protected resourc
 | Attribute | Description |
 |---|---|
 | `token` | The access token string presented in API requests (via `Authorization: Bearer <token>` header). |
-| `refresh_token` | An optional token used to obtain a new access token without re-involving the resource owner. Present when `use_refresh_token` is enabled. |
+| `refresh_token` | An optional token used to obtain a new access token without re-involving the resource owner. Available for eligible grants when `use_refresh_token` is enabled. |
 | `resource_owner_id` | The ID of the user who authorized the token. `nil` for client credentials grants. |
 | `application_id` | The OAuth application (client) that the token was issued to. |
 | `expires_in` | Time-to-live in seconds. Default is 7200 (2 hours), configurable via `access_token_expires_in`. |
 | `scopes` | The scopes granted to this token. |
 | `revoked_at` | Timestamp when the token was revoked (if applicable). |
-| `previous_refresh_token` | Optional column. When present, the refresh token that was consumed to issue this token is stored here and only revoked once this token is used for the first time (graceful rotation). Without the column, the consumed refresh token is revoked immediately on refresh. |
+| `previous_refresh_token` | Optional column. When present, the refresh token that was consumed to issue this token is stored here during [refresh token rotation](../ruby-on-rails/grant-flows.md#refresh-token-rotation). Without the column, the consumed refresh token is revoked immediately on refresh. |
 
 ## Token lifecycle
 

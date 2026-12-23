@@ -19,7 +19,7 @@ And run `bundle install`. After this, make sure to follow the guide related to t
 ### Ruby on Rails
 
 Doorkeeper follows Rails maintenance policy and supports only supported versions of the framework.
-Currently we support Ruby on Rails >= 5.0. See the guide [here](ruby-on-rails/getting-started.md).
+Doorkeeper 6.0 requires Ruby >= 3.2 and railties >= 5. See the guide [here](ruby-on-rails/getting-started.md).
 
 ### Grape
 
@@ -47,7 +47,7 @@ Prune them periodically with the bundled rake task:
 bundle exec rake doorkeeper:db:cleanup
 ```
 
-This deletes expired and revoked access tokens and grants. See the [Rake tasks guide](https://doorkeeper.gitbook.io/guides/internals/rake) for details.
+This deletes expired and revoked access tokens and grants. See the [Rake tasks guide](internals/rake.md) for details.
 
 ### Extensions
 
@@ -61,8 +61,8 @@ Please note that some of the extensions are not maintained by the Doorkeeper tea
 | JWT Token support | [doorkeeper-gem/doorkeeper-jwt](https://github.com/doorkeeper-gem/doorkeeper-jwt) |
 | Assertion grant extension | [doorkeeper-gem/doorkeeper-grants\_assertion](https://github.com/doorkeeper-gem/doorkeeper-grants_assertion) |
 | I18n translations | [doorkeeper-gem/doorkeeper-i18n](https://github.com/doorkeeper-gem/doorkeeper-i18n) |
-| CIBA (Client Initiated Backchannel Authentication) | [doorkeeper-gem/doorkeeper-ciba]([https://github.com/doorkeeper-gem/doorkeeper-ciba](https://github.com/autoseg/doorkeeper-ciba)) |
-| Device Authorization Grant | [doorkeeper-gem/doorkeeper-device\_authorization\_grant]([https://github.com/doorkeeper-gem/doorkeeper-device_authorization_grant](https://github.com/exop-group/doorkeeper-device_authorization_grant)) |
+| CIBA (Client Initiated Backchannel Authentication) | [grun00/doorkeeper-ciba](https://github.com/grun00/doorkeeper-ciba) (use this URL in place of the old `autoseg` URL in its installation example) |
+| Device Authorization Grant | [exop-group/doorkeeper-device_authorization_grant](https://github.com/exop-group/doorkeeper-device_authorization_grant) |
 
 ### Example Applications
 

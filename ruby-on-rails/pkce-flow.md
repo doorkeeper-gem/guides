@@ -56,7 +56,8 @@ token request parameters.
 Doorkeeper applies the previously specified `code_challenge_method` to the
 submitted `code_verifier` and compares the result with the `code_challenge`
 associated with the authorization code. If the values do not match, Doorkeeper
-rejects the token request with an `invalid_grant` error.
+rejects the token request with an `invalid_grant` error. If the verifier is
+missing, Doorkeeper returns `invalid_request`.
 
 **This prevents authorization code interception attacks.** Even if a malicious
 application (App B) intercepts the authorization code, it cannot exchange that
@@ -70,9 +71,10 @@ generate another migration:
 
 ```text
 bundle exec rails generate doorkeeper:pkce
+bundle exec rails db:migrate
 ```
 
-This step is optional and you will be able to add this later if necessary.
+Apply the migration before requiring PKCE. On Doorkeeper 6.0, missing PKCE columns cause `server_error` when PKCE is required.
 
 If you overrode the `doorkeeper/authorizations/new.html.erb` view, make sure that you have the `code_challenge` and `code_challenge_method` hidden form fields.
   
@@ -84,10 +86,9 @@ Discussion over PKCE flow and refresh tokens you can find here: https://github.c
 
 ## Forcing PKCE
 
-Starting from Doorkeeper 5.7.1, you can require PKCE for all non-confidential (public) clients
-by using the `force_pkce` option. When enabled, any public client that uses the authorization code
-grant flow must include a `code_challenge` and subsequently provide a valid `code_verifier` in the
-token request. Confidential clients are not affected.
+In Doorkeeper 6.0, `force_pkce` applies to **both public and confidential clients** whenever the response type issues a code. Clients must send a challenge and method at authorization and a matching verifier at exchange. In 5.x, the option applied only to public clients.
+
+Clients discovered through [Client ID Metadata Documents](../configuration/client-id-metadata-documents.md) always need S256 PKCE, even if `force_pkce` is off.
 
 {% tabs %}
 {% tab title="config/initializers/doorkeeper.rb" %}

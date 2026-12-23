@@ -72,6 +72,7 @@ For detailed information on each topic, follow the cross-links.
   See [Other Configurations](../configuration/other-configurations.md).
 - **Application ownership** — opt-in application owner association with optional confirmation.
   See [Models](../configuration/models.md).
+- [Client ID Metadata Documents](../configuration/client-id-metadata-documents.md) — accept clients that publish an HTTPS document as their client ID.
 - **Token introspection** — custom introspection response fields and access control.
   See [Token Introspection](../configuration/token-introspection.md).
 - **ORM and models** — ORM selection (`:active_record`), custom model classes for

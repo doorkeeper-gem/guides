@@ -51,10 +51,12 @@ The response fields returned by Doorkeeper are:
 |---|---|---|
 | `active` | computed | `true` if the token exists, is not expired, is not revoked, and the requester is allowed to introspect it; `false` otherwise. |
 | `scope` | `token.scopes_string` | Space-separated list of scopes granted to the token. |
-| `client_id` | `token.application.uid` | The UID of the OAuth application that the token was issued to. Omitted if the token has no application. |
+| `client_id` | `token.application.uid` | The UID of the OAuth application that the token was issued to. `null` if the token has no application. |
 | `token_type` | `token.token_type` | `"Bearer"` for access tokens. |
 | `iat` | `token.created_at.to_i` | Issued-at timestamp (Unix epoch seconds). |
 | `exp` | `token.expires_at.to_i` | Expiration timestamp (Unix epoch seconds). Present only when the token has an expiry set; omitted for non-expiring tokens. |
+
+For a refresh token, Doorkeeper checks whether the refresh token is still usable independently of the access token's expiry. The response omits `token_type` and `exp`. When [resource indicators](resource-indicators.md) are present, `aud` contains a single resource URI or an array of URIs.
 
 ### Response (Inactive or Unauthorized Token)
 
@@ -150,15 +152,13 @@ The block receives two arguments:
 * `token` — the `Doorkeeper::AccessToken` being introspected
 * `context` — the request context (the controller instance)
 
-The returned hash is merged into the standard introspection response. Fields like `sub`, `aud`, and `username` are commonly
-added to conform to RFC 7662's optional metadata:
+The returned hash is merged into the standard introspection response. Avoid overwriting built-in fields such as `aud`. For example, add a subject and username as follows.
 
 ```ruby
 Doorkeeper.configure do
   custom_introspection_response do |token, context|
     {
-      sub: token.resource_owner_id,
-      aud: token.application&.uid,
+      sub: token.resource_owner_id&.to_s,
       username: User.find_by(id: token.resource_owner_id)&.email
     }
   end
@@ -176,7 +176,6 @@ The resulting introspection response would then include the standard fields plus
   "iat": 1755009123,
   "exp": 1755016323,
   "sub": "42",
-  "aud": "abc123",
   "username": "user@example.com"
 }
 ```
