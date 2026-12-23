@@ -150,9 +150,10 @@ Rotating secrets depends on what you are rotating and whether hashing is enabled
 
 **Application secrets (client_secret):**
 
-1. Regenerate the secret on the `Doorkeeper::Application` record (e.g., via the admin panel or a rake task that calls `application.renew_secret`).
-2. Distribute the new secret to all clients that authenticate with this application.
-3. The old secret is immediately invalidated. If you use `fallback: :plain` and had plaintext secrets, the old plaintext value will still be found until the record is updated with the new hashed value.
+1. Call `application.renew_secret` on the application record, then call `application.save!` to persist the change.
+2. Retrieve `application.plaintext_secret` from the same instance and deliver it securely to the client. If secrets are hashed, you cannot recover the new value after reloading the record.
+
+Once the change is saved, the previous secret no longer authenticates the client. A `fallback: :plain` strategy only checks the value currently stored on the record.
 
 **Access tokens:**
 

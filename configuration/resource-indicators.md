@@ -37,6 +37,10 @@ The callable receives an array of resource URIs and the OAuth client. Return `tr
 - Token introspection responses include `aud` when resource indicators are present.
 - Grants issued with resource indicators retain their audience restriction even if the validator is later removed from configuration.
 
+## Require a resource
+
+On Doorkeeper's `main` branch, set `require_resource_indicator true` alongside the validator to reject authorization, client credentials, and password requests that omit `resource`. The error is `invalid_target`. Code exchanges and refreshes can omit the parameter if the grant or token already has resources to inherit. This option defaults to `false` and has no effect without a validator.
+
 ## Multiple resources
 
 RFC 8707 uses repeated query parameters (`?resource=…&resource=…`) for multiple values, but Rack collapses repeated keys to the last value. Clients must use the Rails bracket syntax for multiple resource indicators:

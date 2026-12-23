@@ -10,7 +10,8 @@
 | **secret** | Used together with `uid` for client authentication |
 | **redirect_uri** | Redirects the resource owner to this URI \([spec](https://tools.ietf.org/html/rfc6749#section-3.1.2)\) |
 | **scopes** | Defines which [scopes](../configuration/scopes.md) the application uses |
-| **confidential** | Indicates whether client public or private |
+| **confidential** | Whether the client is confidential or public |
+| **client_id_metadata_materialized_at** | Optional timestamp of the first import from a [client metadata document](../configuration/client-id-metadata-documents.md). Empty for pre-registered applications. |
 | **created_at** | Creation date & time |
 | **updated_at** | Date & time of latest update |
 
@@ -34,7 +35,7 @@ If you set `enable_application_owner` configuration option then applications tab
 | **revoked_at** | Date & time when token was revoked |
 | **created_at** | Creation date & time |
 | **scopes** | Access token scopes |
-| **previous_refresh_token**| Optional column, created by the install migration. Holds the refresh token that was consumed to issue this token; it is revoked once this token is used for the first time. Drop the column to revoke refresh tokens immediately instead — see [Refresh Token Rotation](../ruby-on-rails/grant-flows.md#refresh-token-rotation) |
+| **previous_refresh_token**| Optional column, created by the install migration. Holds the refresh token that was consumed to issue this token; it allows a retry during the transition period. Drop the column to revoke refresh tokens immediately instead — see [Refresh Token Rotation](../ruby-on-rails/grant-flows.md#refresh-token-rotation) |
 
 If you enabled `use_polymorphic_resource_owner` configuration option then your database must
 have additional columns:
@@ -67,9 +68,7 @@ In case you enabled PKCE flow, your access grants table will include:
 ## Index recommendations
 
 Doorkeeper's default migration template creates the following indexes. If you
-maintain a manual schema, ensure these are present. All column names verified
-against the 5.9.5 migration template
-(`lib/generators/doorkeeper/templates/migration.rb.erb`).
+maintain a manual schema, ensure these are present. See the [migration template on main](https://github.com/doorkeeper-gem/doorkeeper/blob/main/lib/generators/doorkeeper/templates/migration.rb.erb).
 
 **oauth_applications**
 
@@ -82,20 +81,19 @@ against the 5.9.5 migration template
 | Index | Type | Notes |
 | :--- | :--- | :--- |
 | `token` | unique | Authorization code lookup |
-| `application_id` | foreign key | References `oauth_applications.id` |
+| `application_id` | non-unique | Lookup by application |
+| `access_token_id` | non-unique | Access token linked to the grant for revocation on code reuse |
+| `resource_owner_id` | non-unique | Lookup by resource owner |
 
 **oauth_access_tokens**
 
 | Index | Type | Notes |
 | :--- | :--- | :--- |
 | `token` | unique | Primary token lookup |
+| `previous_refresh_token, created_at` | non-unique | Find replacements during refresh token rotation |
 | `refresh_token` | unique | Refresh token lookup; on SQL Server this is a filtered unique index (`WHERE refresh_token IS NOT NULL`) |
-| `application_id` | foreign key | References `oauth_applications.id` |
+| `application_id` | non-unique | Lookup by application |
 | `resource_owner_id` | B-tree | Created automatically via `t.references :resource_owner, index: true` |
-
-For PostgreSQL you may prefer a partial unique index on `refresh_token`
-(`WHERE refresh_token IS NOT NULL`) to allow multiple NULL values while
-still enforcing uniqueness on non-null tokens.
 
 ## Token hashing storage columns
 
@@ -105,10 +103,10 @@ required. The plaintext value is never persisted.
 
 | Configuration option | Affected column(s) | Strategy |
 | :--- | :--- | :--- |
-| `hash_token_secrets` | `oauth_access_tokens.token`, `oauth_access_grants.token`, `oauth_access_tokens.refresh_token` | Plain, Sha256Hash, or BCrypt |
-| `hash_application_secrets` | `oauth_applications.secret` | Plain, Sha256Hash, or BCrypt |
+| `hash_token_secrets` | `oauth_access_tokens.token`, `oauth_access_grants.token`, `oauth_access_tokens.refresh_token` | Sha256Hash |
+| `hash_application_secrets` | `oauth_applications.secret` | Sha256Hash or BCrypt |
 
-The `:plain` strategy is the fallback — it stores values as-is with no hashing.
+The default storage strategy without hashing is plain text. When enabling hashing, you can explicitly configure `fallback: :plain` to migrate existing values on lookup.
 Strategies are configured via `Doorkeeper.configure`:
 
 ```ruby
@@ -123,8 +121,7 @@ for detailed configuration and security considerations.
 
 ## Migration notes
 
-Doorkeeper added these columns incrementally across 5.x releases. Each
-migration template is self-contained and safe to run on any version.
+Check your schema before generating migrations. Some columns may already be present in a new installation.
 
 | Migration template | Table | Columns added | Doorkeeper version |
 | :--- | :--- | :--- | :--- |
@@ -134,7 +131,7 @@ migration template is self-contained and safe to run on any version.
 | `add_previous_refresh_token_to_access_tokens.rb.erb` | `oauth_access_tokens` | `previous_refresh_token` (string, null: false, default: "") | 5.4.0 |
 | `add_confidential_to_applications.rb.erb` | `oauth_applications` | `confidential` (boolean, null: false, default: true) | 5.0.0 |
 | `remove_applications_secret_not_null_constraint.rb.erb` | `oauth_applications` | Removes `NOT NULL` from `secret` | 5.8.0 |
-
-All column names and types above were verified against the corresponding
-migration templates in Doorkeeper 5.9.5
-(`lib/generators/doorkeeper/templates/`).
+| `add_client_id_metadata_materialized_at_to_applications_migration.rb.erb` | `oauth_applications` | `client_id_metadata_materialized_at` (datetime) | 6.0 |
+| `enable_resource_indicators_migration.rb.erb` | `oauth_access_tokens`, `oauth_access_grants` | `resource` (text) | 6.0 |
+| `add_refresh_token_revoked_at_to_access_tokens.rb.erb` | `oauth_access_tokens` | `refresh_token_revoked_at` (datetime) | 6.0 |
+| `add_refresh_token_scopes_to_access_tokens.rb.erb` | `oauth_access_tokens` | `refresh_token_scopes` (string) | 6.0 |

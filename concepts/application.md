@@ -8,14 +8,14 @@ An OAuth 2.0 Application (also called a "client") represents a third-party servi
 |---|---|
 | `name` | Human-readable name displayed on the authorization screen. |
 | `uid` | The **client identifier** — a public string used to identify the application in OAuth requests (`client_id`). Auto-generated on creation. |
-| `secret` | The **client secret** — used together with `uid` to authenticate the client. Auto-generated on creation. |
+| `secret` | The **client secret** used with `uid` for shared-secret authentication. Generated on creation for confidential clients and when the database requires a value. |
 | `redirect_uri` | One or more URIs the authorization server redirects the resource owner back to after granting/denying access. Multiple URIs are separated by newlines. |
 | `scopes` | The set of scopes this application is allowed to request. |
 | `confidential` | Boolean indicating whether the client can keep its secret safe. Public clients (mobile apps, SPAs) should set this to `false`. |
 
 ## Confidential vs. public clients
 
-- **Confidential clients** (default, `confidential: true`) can securely store a client secret. They authenticate with both `client_id` and `client_secret` when exchanging authorization codes for tokens.
+- **Confidential clients** (default, `confidential: true`) can securely store a client secret. They authenticate at the token endpoint with a client secret or another configured method such as [private_key_jwt](../ruby-on-rails/grant-flows.md#private_key_jwt).
 - **Public clients** (`confidential: false`) cannot guarantee secret confidentiality (e.g., native mobile apps, single-page JavaScript applications). They should use [PKCE](../ruby-on-rails/pkce-flow.md) to protect the authorization code flow.
 
 ## Creating applications
@@ -31,7 +31,9 @@ Doorkeeper::Application.create!(
 )
 ```
 
-In [API mode](../ruby-on-rails/api-mode.md), the admin UI is not available, so applications must be created via console or seeds.
+In [API mode](../ruby-on-rails/api-mode.md), the admin UI is not available, so you can register applications via the console or seeds.
+
+With Active Record, you can also enable [Client ID Metadata Documents](../configuration/client-id-metadata-documents.md) to let clients use a document URL as their identifier without pre-registration.
 
 ## Application ownership
 

@@ -16,7 +16,7 @@ end
 This will mount following routes:
 
 ```text
-   native_oauth_authorization GET    /oauth/authorize/native(.:format)             doorkeeper/authorizations#show
+                              GET    /.well-known/oauth-authorization-server(.:format) doorkeeper/metadata#show
           oauth_authorization GET    /oauth/authorize(.:format)                    doorkeeper/authorizations#new
                               DELETE /oauth/authorize(.:format)                    doorkeeper/authorizations#destroy
                               POST   /oauth/authorize(.:format)                    doorkeeper/authorizations#create
@@ -37,6 +37,8 @@ oauth_authorized_applications GET    /oauth/authorized_applications(.:format)   
 
 ```
 
+In Doorkeeper 6.0, the [authorization server metadata](grant-flows.md#authorization-server-metadata-rfc-8414) route sits outside the OAuth scope. The legacy `/oauth/authorize/native` route is available only with `allow_oob_redirect_uris true`.
+
 ## Customizing routes
 
 The `use_doorkeeper` method accepts options and an optional block for customizing the generated
@@ -44,15 +46,15 @@ routes. The following options are available:
 
 | Option | Description | Default |
 |---|---|---|
-| `scope` | URL path prefix for all OAuth routes. | `"oauth"` |
+| `scope` | URL path prefix for OAuth routes except metadata. | `"oauth"` |
 
 Inside the `use_doorkeeper` block, you can further customize which controllers are mounted
 and how they are named:
 
 | Method | Description | Example |
 |---|---|---|
-| `skip_controllers` | Exclude one or more controllers from route generation. Valid values: `:applications`, `:authorized_applications`, `:authorizations`, `:tokens`, `:token_info`. | `skip_controllers :applications, :token_info` |
-| `controllers` | Override a controller class for a given route key. Valid keys: `:applications`, `:authorized_applications`, `:authorizations`, `:tokens`, `:token_info`. | `controllers applications: 'custom_applications'` |
+| `skip_controllers` | Exclude one or more controllers from route generation. Valid values: `:applications`, `:authorized_applications`, `:authorizations`, `:tokens`, `:token_info`, `:metadata`. | `skip_controllers :applications, :token_info` |
+| `controllers` | Override a controller class for a given route key. Valid keys: `:applications`, `:authorized_applications`, `:authorizations`, `:tokens`, `:token_info`, `:metadata`. | `controllers applications: 'custom_applications'` |
 | `as` | Override the named-route helper prefix for a route group. Valid keys: `:authorizations`, `:tokens`, `:token_info`. | `as tokens: :api_token` |
 
 ### Examples

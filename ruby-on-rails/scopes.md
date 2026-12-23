@@ -17,5 +17,7 @@ end
 {% endtab %}
 {% endtabs %}
 
-The last line with `enforce_configured_scopes` ensures applications to be able to ask only for configured scopes defined in `default_scopes` and `optional_scopes`.
+`enforce_configured_scopes` validates application scopes against the configured default and optional scopes when an application is saved.
+
+On Doorkeeper’s `main` branch, an authorization request that omits `scope` fails with `invalid_scope` if no default scopes are configured. With the example above, omitting `scope` requests `read`.
 

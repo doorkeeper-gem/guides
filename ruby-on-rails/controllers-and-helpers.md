@@ -1,19 +1,20 @@
 # Controllers & Helpers
 
-Doorkeeper ships with seven controllers that handle every OAuth 2.0 endpoint and the built-in admin UI. These controllers are divided into HTML-facing (subclassing `ApplicationController`) and API/metal endpoints (subclassing `ApplicationMetalController`). Controller helpers are mixed into both hierarchies so you can protect your own API resources with a single `before_action`.
+Doorkeeper controllers handle the OAuth endpoints and the built-in admin UI. These controllers are divided into HTML-facing (subclassing `ApplicationController`) and API/metal endpoints (subclassing `ApplicationMetalController`). Controller helpers are mixed into both hierarchies so you can protect your own API resources with a single `before_action`.
 
 ## Controllers
 
-All controllers live under `app/controllers/doorkeeper/`. The table below lists each one with its inheritance, public action names (verified from the 5.9.5 source), and purpose.
+All controllers live under `app/controllers/doorkeeper/`. The table below lists each one with its inheritance, public action names, and purpose.
 
 | Controller | Inherits from | Actions | Purpose |
 |---|---|---|---|
 | `Doorkeeper::ApplicationController` | `resolve_controller(:base)` | (base class) | Base for HTML/admin controllers. Includes `Helpers::Controller`, sets up `protect_from_forgery` (non-API mode), and registers the `doorkeeper/dashboard` helper. |
-| `Doorkeeper::ApplicationMetalController` | `resolve_controller(:base_metal)` | (base class) | Base for API/JSON endpoints. Includes `Helpers::Controller` and a `before_action :enforce_content_type` that rejects non-form-urlencoded POST/PUT/PATCH requests with 415. |
+| `Doorkeeper::ApplicationMetalController` | `resolve_controller(:base_metal)` | (base class) | Base for API/JSON endpoints. Includes `Helpers::Controller` and a `before_action :enforce_content_type` that rejects non-form-urlencoded POST/PUT/PATCH requests with 415 when `enforce_content_type` is enabled. |
 | `Doorkeeper::ApplicationsController` | `ApplicationController` | `index`, `new`, `create`, `show`, `edit`, `update`, `destroy` | Full CRUD admin UI for managing OAuth applications. Uses the `doorkeeper/admin` layout. Protected by `authenticate_admin!`. |
 | `Doorkeeper::AuthorizedApplicationsController` | `ApplicationController` | `index`, `destroy` | Lists and revokes applications that the current resource owner has authorized. Protected by `authenticate_resource_owner!`. |
 | `Doorkeeper::AuthorizationsController` | `ApplicationController` | `new`, `create`, `destroy` | The `/oauth/authorize` endpoint. `new` renders the grant screen (or auto-authorizes/errors), `create` issues the authorization code, `destroy` denies the request. Protected by `authenticate_resource_owner!`. |
 | `Doorkeeper::TokensController` | `ApplicationMetalController` | `create`, `revoke`, `introspect` | API endpoints: `create` (POST /oauth/token — all grant types), `revoke` (POST /oauth/revoke — RFC 7009), `introspect` (POST /oauth/introspect — RFC 7662). Rescues `Errors::DoorkeeperError`. |
+| `Doorkeeper::MetadataController` | `ApplicationMetalController` | `show` | Publishes [authorization server metadata](grant-flows.md#authorization-server-metadata-rfc-8414) at `/.well-known/oauth-authorization-server`. |
 | `Doorkeeper::TokenInfoController` | `ApplicationMetalController` | `show` | GET /oauth/token/info. Returns the current token as JSON when `doorkeeper_token` is accessible, or an error response otherwise. |
 
 ## Overriding controllers

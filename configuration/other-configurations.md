@@ -2,7 +2,7 @@
 
 ## Custom Access Token Generator
 
-By default a 128 bit access token will be generated. If you require a custom token, such as [JWT](http://jwt.io/),
+By default Doorkeeper calls `SecureRandom.urlsafe_base64(32)` to generate an access token. If you require a custom token, such as [JWT](https://jwt.io/),
 specify an object that responds to `.generate(options = {})` and returns a string to be used as the token.
 
 ```ruby
@@ -11,7 +11,7 @@ Doorkeeper.configure do
 end
 ```
 
-JWT token support is available with [Doorkeeper-JWT](https://github.com/chriswarren/doorkeeper-jwt).
+JWT token support is available with [Doorkeeper-JWT](https://github.com/doorkeeper-gem/doorkeeper-jwt).
 
 ## Custom controllers
 
@@ -48,18 +48,33 @@ will raise `Doorkeeper::Errors::TokenForbidden`, `Doorkeeper::Errors::TokenExpir
 
 ## Configuration Reference
 
+These settings follow Doorkeeper's `main` branch. Check the initializer for your installed version before using new options.
+
+### Client Metadata
+
+See [Client ID Metadata Documents](client-id-metadata-documents.md) for the required Active Record migrations, issuer configuration, and an example document.
+
+| Option | Default | Description |
+|---|---|---|
+| `use_client_id_metadata_documents` | off | Accept HTTPS document URLs as client IDs. Use `scopes: %w[read]` to limit the scopes available to these clients. |
+| `allow_client_id_metadata_document` | Allow all eligible URLs | A block that receives the client ID and returns whether Doorkeeper may use the document. |
+
 ### Token Expiry and Reuse
 
 | Option | Type | Default | Description |
 |---|---|---|---|
 | `access_token_expires_in` | `Integer` | `7200` (2 hours) | TTL for access tokens in seconds. Set to `nil` to disable expiry (long explicit TTL preferred over `nil`). |
-| `custom_access_token_expires_in` | `Proc` | `->(_context) { nil }` | Per-context TTL override. Receives the grant context; return `nil` to fall back to `access_token_expires_in`, or `Float::INFINITY` for a non-expiring token. |
+| `custom_access_token_expires_in` | `Proc` | `->(_context) { nil }` | Per-context TTL override. Receives the grant context; return `nil` to keep the previous lifetime on refresh or use `access_token_expires_in` otherwise, or `Float::INFINITY` for a non-expiring token. |
+| `public_client_access_token_expires_in` | `Integer` | `nil` | Maximum token lifetime in seconds for public clients, clients discovered through metadata, and requests without an application. Also limits non-expiring tokens. |
+| `refresh_token_generator` | `String` | `Doorkeeper::OAuth::Helpers::UniqueToken` | Class that generates refresh tokens. Receives the same attributes as the access token generator. |
+| `refresh_token_transition_period` | duration | `nil` | Time limit on retries during [refresh token rotation](../ruby-on-rails/grant-flows.md#refresh-token-rotation) with `previous_refresh_token`. |
+| `revoke_previous_access_token_on_refresh` | `Boolean` | `true` | Revoke the associated access token when revoking the exchanged refresh token. Setting this to false requires `refresh_token_revoked_at`. |
 | `authorization_code_expires_in` | `Integer` | `600` (10 minutes) | TTL for authorization codes in seconds. |
 | `reuse_access_token` | flag | off | Reuse an existing valid access token for the same resource owner, application, and scopes instead of issuing a new one. Incompatible with `hash_token_secrets`. |
-| `token_reuse_limit` | `Integer` | `100` | Percentage threshold (0–100) capping token reuse when `reuse_access_token` is enabled. |
+| `token_reuse_limit` | `Integer` | `100` | Percentage of token lifetime (greater than 0, up to 100) during which reuse is allowed when `reuse_access_token` is enabled. |
 | `token_lookup_batch_size` | `Integer` | `10_000` | Batch size for database queries when searching for a reusable token. |
-| `revoke_previous_client_credentials_token` | flag | off | Revoke the previous client-credentials access token for the same client when a new one is issued. |
-| `revoke_previous_authorization_code_token` | flag | off | Revoke the previous authorization-code access token for the same client when a new one is issued. |
+| `revoke_previous_client_credentials_token` | flag | off | Revoke the latest matching active client credentials token when a new one is issued. |
+| `revoke_previous_authorization_code_token` | flag | off | Revoke previous tokens for the same application and resource owner when a new one is issued. |
 | `custom_access_token_attributes` | `Array` | `[]` | List of extra attribute names (e.g. `:tenant_id`) stored on access grants and tokens. Declare these before issuing tokens. |
 | `default_generator_method` | `Symbol` | `:urlsafe_base64` | The `SecureRandom` method used by the default token generator. |
 
@@ -68,7 +83,7 @@ will raise `Doorkeeper::Errors::TokenForbidden`, `Doorkeeper::Errors::TokenExpir
 | Option | Type | Default | Description |
 |---|---|---|---|
 | `grant_flows` | `Array<String>` | `%w[authorization_code client_credentials]` | Enabled OAuth 2.0 grant flows. Supported values: `authorization_code`, `client_credentials`, `password`, `implicit`, `refresh_token`. |
-| `use_refresh_token` | flag / `Proc` | off | Issue refresh tokens alongside access tokens. Pass a block to conditionally enable per-grant: `use_refresh_token { \|grant\| grant.scopes.include?('offline_access') }`. |
+| `use_refresh_token` | flag / `Proc` | off | Issue refresh tokens for eligible grants. Pass a block to conditionally enable per-grant: `use_refresh_token { \|grant\| grant.scopes.include?('offline_access') }`. |
 | `allow_grant_flow_for_client` | `Proc` | `->(_grant_flow, _client) { true }` | Per-client gate on grant flows. Return `false` to respond with `unauthorized_client`. |
 | `skip_client_authentication_for_password_grant` | `Boolean` | `false` | Allow password grants without client authentication. Discouraged by the OAuth 2.0 spec. |
 | `authorize_resource_owner_for_client` | `Proc` | `->(_client, _resource_owner) { true }` | Per-client resource-owner authorization check. Return `false` to block a resource owner from authorizing a specific application. |
@@ -77,6 +92,8 @@ will raise `Doorkeeper::Errors::TokenForbidden`, `Doorkeeper::Errors::TokenExpir
 
 | Option | Type | Default | Description |
 |---|---|---|---|
+| `allow_oob_redirect_uris` | `Boolean` | `false` | Enable legacy out-of-band redirects for registered applications. |
+| `allow_http_loopback_redirect_uris` | `Boolean` | `false` | Allow HTTP callbacks on `127.0.0.0/8`, `[::1]`, and `localhost` before checking `force_ssl_in_redirect_uri`. |
 | `native_redirect_uri` | `String` | `"urn:ietf:wg:oauth:2.0:oob"` | **Deprecated.** URI used for native applications. |
 | `force_ssl_in_redirect_uri` | `Boolean` / `Proc` | `!Rails.env.development?` | Force HTTPS in non-native redirect URIs. Pass a callable for fine-grained control (e.g. allow `localhost` in development). |
 | `forbid_redirect_uri` | `Proc` | `->(_uri) { false }` | Block specific redirect URIs by returning `true`. Commonly used to forbid `javascript:` URIs. |
@@ -95,7 +112,8 @@ will raise `Doorkeeper::Errors::TokenForbidden`, `Doorkeeper::Errors::TokenExpir
 | Option | Type | Default | Description |
 |---|---|---|---|
 | `access_token_methods` | `Array<Symbol>` | `%i[from_bearer_authorization from_access_token_param from_bearer_param]` | How the access token is extracted from the request. Order matters: first match wins. |
-| `client_credentials_methods` | `Array<Symbol>` | `%i[from_basic from_params]` | **Deprecated in 6.0** — use `client_authentication` instead. How client credentials (ID and secret) are extracted from the request. Order matters: first match wins. |
+| `client_authentication` | `Array<Symbol>` | `%i[client_secret_basic client_secret_post none]` | Accepted [client authentication methods](../ruby-on-rails/grant-flows.md#client-authentication) in order. |
+| `client_credentials` | `Array<Symbol>` | `%i[from_basic from_params]` | **Deprecated in 6.0** — use `client_authentication` instead. How client credentials (ID and secret) are extracted from the request. Order matters: first match wins. |
 
 ### Error Handling and Content
 
@@ -133,7 +151,7 @@ will raise `Doorkeeper::Errors::TokenForbidden`, `Doorkeeper::Errors::TokenExpir
 
 Access tokens expire after 2 hours by default (`access_token_expires_in`). Override per-grant with
 `custom_access_token_expires_in`, which receives the grant context and may return a custom TTL,
-`nil` (fall back to the global default), or `Float::INFINITY` for a non-expiring token.
+`nil` (keep the original lifetime on refresh or use the global default otherwise), or `Float::INFINITY` for a non-expiring token.
 
 ```ruby
 Doorkeeper.configure do
@@ -149,8 +167,7 @@ Authorization codes are short-lived (10 minutes by default) and are one-time-use
 See [Models](models.md) for the underlying `Doorkeeper::AccessToken` and `Doorkeeper::AccessGrant` models.
 
 Token reuse (`reuse_access_token`) avoids issuing a new token when an existing valid token
-matches the same resource owner, application, and scopes. The `token_reuse_limit` (0–100)
-caps how often a token may be reused as a percentage. When searching for a reusable token,
+matches the same resource owner, application, and scopes. A `token_reuse_limit` of 90 allows reuse during the first 90% of a token’s lifetime. When searching for a reusable token,
 results are batched via `token_lookup_batch_size`.
 
 ```ruby
@@ -161,7 +178,7 @@ Doorkeeper.configure do
 end
 ```
 
-If you want only one active token per client, enable one or both of:
+To revoke previous tokens when issuing new ones, enable the relevant options.
 
 ```ruby
 Doorkeeper.configure do
@@ -170,7 +187,7 @@ Doorkeeper.configure do
 end
 ```
 
-These revoke the previous token of the corresponding grant type when a new one is issued.
+See [Token Revocation](token-revocation.md) for how each option selects tokens.
 Use `custom_access_token_attributes` to store extra data on tokens (e.g. `:tenant_id`):
 
 ```ruby
@@ -188,19 +205,15 @@ Enable desired grant flows with `grant_flows`:
 
 ```ruby
 Doorkeeper.configure do
-  grant_flows %w[authorization_code client_credentials password refresh_token]
+  grant_flows %w[authorization_code client_credentials]
 end
 ```
 
-Available flows: `authorization_code`, `client_credentials`, `password` (resource owner password credentials),
-`implicit`, and `refresh_token`. When the `refresh_token` flow is listed, you must also enable
-`use_refresh_token`:
+The deprecated `password` and `implicit` flows require explicit configuration. In Doorkeeper 6.0, `use_refresh_token` automatically adds the [refresh token flow](../ruby-on-rails/grant-flows.md#refresh-token). Use it alone or with a block to restrict issuance.
 
 ```ruby
 Doorkeeper.configure do
-  use_refresh_token
-
-  # Conditionally:
+  optional_scopes :offline_access
   use_refresh_token do |grant|
     grant.scopes.include?('offline_access')
   end
@@ -261,7 +274,7 @@ redirect URIs by enabling `allow_blank_redirect_uri`. The default lambda permits
 when the application's grant flows exclude `authorization_code` and `implicit`. This requires
 dropping the `NOT NULL` constraint on the redirect URI database column.
 
-Use `use_url_path_for_native_authorization` to change the native authorization response route
+With legacy out-of-band redirects enabled, use `use_url_path_for_native_authorization` to change the native authorization response route
 from `oauth/authorize/native?code=<code>` to `oauth/authorize/<code>`.
 
 ## Application Owner

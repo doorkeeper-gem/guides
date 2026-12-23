@@ -21,11 +21,14 @@ from the database:
 rake doorkeeper:db:cleanup
 ```
 
-Note that this will remove tokens that are expired according to the configured TTL
-in `Doorkeeper.configuration.access_token_expires_in`. The specific `expires_in`
-value of each access token **is not considered**. The same is true for access grants.
+With Active Record on Doorkeeper 6.0, `doorkeeper:db:cleanup` runs both revocation and expiry cleanup.
 
-Also you could use separate tasks:
+- **Revocation cleanup** deletes revoked tokens and grants even when `expires_in` is null.
+- **Expiry cleanup** skips records with a null `expires_in` and preserves access token rows with a usable refresh token.
+
+For expiry cleanup, the configured token or grant lifetime sets a minimum age. On supported databases, Doorkeeper also checks each record's own expiration time. If the configured lifetime is `nil`, only the per-record check applies. Adapters without expiration arithmetic warn and skip expiry cleanup when there is no configured lifetime.
+
+You can also run the tasks individually.
 
 ```rake
 rake doorkeeper:db:cleanup:revoked_tokens

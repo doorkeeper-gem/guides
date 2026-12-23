@@ -25,7 +25,7 @@ token=45c9b8d7a1f3e0c2b6d8f1a3e5c7d9b0&token_type_hint=access_token
 
 ### Response
 
-On success, Doorkeeper returns HTTP **200** with an empty body:
+On success, Doorkeeper returns HTTP **200** with an empty JSON object:
 
 ```http
 HTTP/1.1 200 OK
@@ -33,15 +33,15 @@ HTTP/1.1 200 OK
 {}
 ```
 
-If the client is not authenticated, or if the token belongs to a different client, Doorkeeper returns HTTP 403:
+On Doorkeeper's `main` branch, failed HTTP Basic authentication returns **401** with `invalid_client` and a Basic challenge in `WWW-Authenticate`. Missing or invalid form credentials return **400** with `invalid_client`. An authenticated client attempting to revoke another client's token receives the following response.
 
 ```http
-HTTP/1.1 403 Forbidden
+HTTP/1.1 400 Bad Request
 Content-Type: application/json
 
 {
   "error": "unauthorized_client",
-  "error_description": "The client is not authorized to revoke this token."
+  "error_description": "You are not authorized to revoke this token"
 }
 ```
 
@@ -57,7 +57,7 @@ Version 5.9.1 ([PR #1806](https://github.com/doorkeeper-gem/doorkeeper/pull/1806
 
 ### `revoke_previous_client_credentials_token`
 
-When enabled, issuing a new access token via the client credentials grant automatically revokes any previous access token for the same client. This enforces a "one valid token per client" policy.
+When enabled, issuing a new access token via the client credentials grant automatically revokes the newest active token matching the client, scopes, custom access token attributes, and resource indicators. Tokens for other audiences remain valid.
 
 ```ruby
 Doorkeeper.configure do
